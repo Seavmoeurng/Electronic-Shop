@@ -45,8 +45,8 @@ class TelegramService @Inject constructor(
         val formatter = NumberFormat.getCurrencyInstance(Locale.US)
         val dateFormatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US)
         
-        val sb = java.lang.StringBuilder()
-        sb.append("*New Sale: INV-${String.format("%06d", saleDetails.sale.id)}*\n")
+        val sb = StringBuilder()
+        sb.append("*New Sale: INV-${"%06d".format(saleDetails.sale.id)}*\n")
         sb.append("Date: ${dateFormatter.format(Date(saleDetails.sale.date))}\n")
         sb.append("Customer: ${saleDetails.customer?.name ?: "Walk-in Customer"}\n")
         sb.append("Payment: ${saleDetails.sale.paymentMethod}\n\n")

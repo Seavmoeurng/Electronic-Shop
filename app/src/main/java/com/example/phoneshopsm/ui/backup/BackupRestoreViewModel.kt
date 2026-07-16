@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.phoneshopsm.data.local.AppDatabase
 import com.example.phoneshopsm.data.local.entity.BackupData
+import androidx.room.withTransaction
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -88,29 +89,22 @@ class BackupRestoreViewModel @Inject constructor(
                 if (backupData != null) {
                     withContext(Dispatchers.IO) {
                         val dao = db.backupDao()
-                        db.runInTransaction {
-                            // It's a synchronous transaction block for SQLite safety
-                            // But wait, Room coroutines require withTransaction, not runInTransaction,
-                            // Or we can just call them one by one inside an async transaction block
-                        }
-                    }
-                    
-                    withContext(Dispatchers.IO) {
-                        val dao = db.backupDao()
-                        // 1. Delete all existing data first
-                        dao.clearAll()
+                        db.withTransaction {
+                            // 1. Delete all existing data first
+                            dao.clearAll()
 
-                        // 2. Insert new data
-                        dao.insertUsers(backupData.users)
-                        dao.insertCategories(backupData.categories)
-                        dao.insertBrands(backupData.brands)
-                        dao.insertProducts(backupData.products)
-                        dao.insertCustomers(backupData.customers)
-                        dao.insertSuppliers(backupData.suppliers)
-                        dao.insertPurchases(backupData.purchases)
-                        dao.insertPurchaseItems(backupData.purchaseItems)
-                        dao.insertSales(backupData.sales)
-                        dao.insertSaleItems(backupData.saleItems)
+                            // 2. Insert new data
+                            dao.insertUsers(backupData.users)
+                            dao.insertCategories(backupData.categories)
+                            dao.insertBrands(backupData.brands)
+                            dao.insertProducts(backupData.products)
+                            dao.insertCustomers(backupData.customers)
+                            dao.insertSuppliers(backupData.suppliers)
+                            dao.insertPurchases(backupData.purchases)
+                            dao.insertPurchaseItems(backupData.purchaseItems)
+                            dao.insertSales(backupData.sales)
+                            dao.insertSaleItems(backupData.saleItems)
+                        }
                     }
 
                     _statusMessage.value = "Database restored successfully!"

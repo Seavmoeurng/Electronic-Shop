@@ -3,7 +3,7 @@ package com.example.phoneshopsm.ui.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.phoneshopsm.data.local.datastore.SessionManager
-ាាimport com.example.phoneshopsm.data.utils.SampleDataInitializer
+import com.example.phoneshopsm.data.utils.SampleDataInitializer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

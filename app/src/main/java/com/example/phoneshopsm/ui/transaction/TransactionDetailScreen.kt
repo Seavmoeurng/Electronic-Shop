@@ -96,7 +96,7 @@ fun TransactionDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "INV-${String.format("%06d", details.sale.id)}",
+                            text = "INV-${"%06d".format(details.sale.id)}",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(8.dp))

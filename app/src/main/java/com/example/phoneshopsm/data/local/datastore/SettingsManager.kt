@@ -16,7 +16,7 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 
 @Singleton
 class SettingsManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private val dataStore = context.settingsDataStore
 
