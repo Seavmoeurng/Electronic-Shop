@@ -27,9 +27,12 @@ class QrPaymentSettingsViewModel @Inject constructor(
     val telegramChatId: StateFlow<String> = settingsManager.telegramChatIdFlow
         .stateIn(viewModelScope, SharingStarted.Lazily, "")
 
-    fun saveKhqrSettings(newBakongId: String, newMerchantName: String) {
+    val qrImageUri: StateFlow<String> = settingsManager.qrImageUriFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
+
+    fun saveKhqrSettings(newBakongId: String, newMerchantName: String, newQrImageUri: String) {
         viewModelScope.launch {
-            settingsManager.saveKhqrSettings(newBakongId, newMerchantName)
+            settingsManager.saveKhqrSettings(newBakongId, newMerchantName, newQrImageUri)
         }
     }
 

@@ -12,10 +12,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.phoneshopsm.data.local.datastore.SessionManager
+
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val sampleDataInitializer: SampleDataInitializer
+    private val sampleDataInitializer: SampleDataInitializer,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -36,7 +39,7 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(password = password, errorMessage = null) }
     }
 
-    fun onLoginClick(onSuccess: () -> Unit) {
+    fun onLoginClick(onSuccess: (Boolean) -> Unit) {
         val username = _uiState.value.username.trim()
         val password = _uiState.value.password
 
@@ -50,7 +53,7 @@ class LoginViewModel @Inject constructor(
             val success = userRepository.login(username, password)
             if (success) {
                 _uiState.update { it.copy(isLoading = false) }
-                onSuccess()
+                onSuccess(false)
             } else {
                 _uiState.update { 
                     it.copy(
@@ -59,6 +62,16 @@ class LoginViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun loginAsGuest(onSuccess: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            // Use 0 or -1 as guest ID, "Guest" as username, and "guest" as role
+            sessionManager.saveSession(-1, "Guest", "guest")
+            _uiState.update { it.copy(isLoading = false) }
+            onSuccess(true)
         }
     }
 }

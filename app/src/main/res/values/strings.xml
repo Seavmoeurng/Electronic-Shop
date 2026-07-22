@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">PhoneShopSM</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="products">Products</string>
+    <string name="sell">Sell</string>
+    <string name="history">History</string>
+    <string name="more">More</string>
+    <string name="total_sales">Total Sales</string>
+    <string name="total_purchases">Total Purchases</string>
+    <string name="total_customers">Total Customers</string>
+    <string name="low_stock">Low Stock</string>
+    <string name="recent_transactions">Recent Transactions</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="add_product">Add Product</string>
+    <string name="stock">Stock</string>
+    <string name="price">Price</string>
 </resources>

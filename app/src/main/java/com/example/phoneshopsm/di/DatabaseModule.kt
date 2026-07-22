@@ -9,6 +9,7 @@ import com.example.phoneshopsm.data.local.dao.CustomerDao
 import com.example.phoneshopsm.data.local.dao.ProductDao
 import com.example.phoneshopsm.data.local.dao.PurchaseDao
 import com.example.phoneshopsm.data.local.dao.SaleDao
+import com.example.phoneshopsm.data.local.dao.ShiftDao
 import com.example.phoneshopsm.data.local.dao.SupplierDao
 import com.example.phoneshopsm.data.local.dao.UserDao
 import dagger.Module
@@ -30,7 +31,7 @@ object DatabaseModule {
             AppDatabase::class.java,
             "phoneshopsm_db"
         )
-        .fallbackToDestructiveMigration(dropAllTables = true) // Simple approach for now
+        .fallbackToDestructiveMigration() // Incrementing version for Shift support
         .build()
     }
 
@@ -72,5 +73,10 @@ object DatabaseModule {
     @Provides
     fun provideSaleDao(database: AppDatabase): SaleDao {
         return database.saleDao()
+    }
+
+    @Provides
+    fun provideShiftDao(database: AppDatabase): ShiftDao {
+        return database.shiftDao()
     }
 }

@@ -26,6 +26,9 @@ class TransactionViewModel @Inject constructor(
     val merchantName: StateFlow<String> = settingsManager.merchantNameFlow
         .stateIn(viewModelScope, SharingStarted.Lazily, "")
 
+    val qrImageUri: StateFlow<String> = settingsManager.qrImageUriFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
+
     val sales: StateFlow<List<SaleWithDetails>> = saleRepository.getAllSales()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 

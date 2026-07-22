@@ -25,6 +25,7 @@ class SettingsManager @Inject constructor(
         val KEY_MERCHANT_NAME = stringPreferencesKey("merchant_name")
         val KEY_TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
         val KEY_TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
+        val KEY_QR_IMAGE_URI = stringPreferencesKey("qr_image_uri")
     }
 
     val bakongIdFlow: Flow<String> = dataStore.data.map { preferences ->
@@ -43,10 +44,15 @@ class SettingsManager @Inject constructor(
         preferences[KEY_TELEGRAM_CHAT_ID] ?: ""
     }
 
-    suspend fun saveKhqrSettings(bakongId: String, merchantName: String) {
+    val qrImageUriFlow: Flow<String> = dataStore.data.map { preferences ->
+        preferences[KEY_QR_IMAGE_URI] ?: ""
+    }
+
+    suspend fun saveKhqrSettings(bakongId: String, merchantName: String, qrImageUri: String) {
         dataStore.edit { preferences ->
             preferences[KEY_BAKONG_ID] = bakongId
             preferences[KEY_MERCHANT_NAME] = merchantName
+            preferences[KEY_QR_IMAGE_URI] = qrImageUri
         }
     }
 

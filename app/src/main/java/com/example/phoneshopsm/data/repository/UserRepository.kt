@@ -33,5 +33,9 @@ class UserRepository @Inject constructor(
         sessionManager.clearSession()
     }
 
+    suspend fun getUserByUsername(username: String): User? = userDao.getUserByUsername(username)
+
+    suspend fun insertUser(user: User): Long = userDao.insertUser(user)
+
     fun getAllUsersFlow(): Flow<List<User>> = userDao.getAllUsersFlow()
 }

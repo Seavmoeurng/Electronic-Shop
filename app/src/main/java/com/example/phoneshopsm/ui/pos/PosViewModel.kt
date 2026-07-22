@@ -10,6 +10,7 @@ import com.example.phoneshopsm.data.repository.CustomerRepository
 import com.example.phoneshopsm.data.repository.ProductRepository
 import com.example.phoneshopsm.data.repository.SaleRepository
 import com.example.phoneshopsm.data.remote.TelegramService
+import com.example.phoneshopsm.data.local.datastore.SettingsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,16 +20,51 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.phoneshopsm.data.local.entity.Category
+import com.example.phoneshopsm.data.repository.CategoryRepository
+import kotlinx.coroutines.flow.combine
+
 @HiltViewModel
 class PosViewModel @Inject constructor(
     private val productRepository: ProductRepository,
     private val customerRepository: CustomerRepository,
     private val saleRepository: SaleRepository,
-    private val telegramService: TelegramService
+    private val categoryRepository: CategoryRepository,
+    private val telegramService: TelegramService,
+    private val settingsManager: SettingsManager
 ) : ViewModel() {
 
-    val products: StateFlow<List<ProductWithDetails>> = productRepository.getAllProductsWithDetails()
+    private val _products = productRepository.getAllProductsWithDetails()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedCategoryId = MutableStateFlow<Int?>(null)
+    val selectedCategoryId: StateFlow<Int?> = _selectedCategoryId.asStateFlow()
+
+    val filteredProducts = combine(_products, _searchQuery, _selectedCategoryId) { products, query, catId ->
+        products.filter {
+            val matchesCategory = if (catId != null) it.product.categoryId == catId else true
+            val matchesSearch = if (query.isNotBlank()) {
+                it.product.name.contains(query, ignoreCase = true) || 
+                it.product.barcode.contains(query, ignoreCase = true)
+            } else true
+            matchesCategory && matchesSearch
+        }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val qrImageUri: StateFlow<String> = settingsManager.qrImageUriFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
+        
+    val bakongId: StateFlow<String> = settingsManager.bakongIdFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
+        
+    val merchantName: StateFlow<String> = settingsManager.merchantNameFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
 
     val customers: StateFlow<List<Customer>> = customerRepository.getAllCustomers()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -74,9 +110,33 @@ class PosViewModel @Inject constructor(
         _cartItems.value = currentItems
     }
 
-    fun updateQuantity(productId: Int, quantity: Int) {
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun setCategoryId(categoryId: Int?) {
+        _selectedCategoryId.value = categoryId
+    }
+
+    fun updateCartItemQuantity(productId: Int, newQuantity: Int) {
         val currentItems = _cartItems.value.toMutableList()
         val existingIndex = currentItems.indexOfFirst { it.product.product.id == productId }
+        
+        if (existingIndex != -1) {
+            if (newQuantity <= 0) {
+                currentItems.removeAt(existingIndex)
+            } else {
+                val maxStock = currentItems[existingIndex].product.product.stockQuantity
+                val finalQuantity = minOf(newQuantity, maxStock)
+                currentItems[existingIndex] = currentItems[existingIndex].copy(quantity = finalQuantity)
+            }
+        }
+        _cartItems.value = currentItems
+    }
+
+    fun updateQuantity(product: ProductWithDetails, quantity: Int) {
+        val currentItems = _cartItems.value.toMutableList()
+        val existingIndex = currentItems.indexOfFirst { it.product.product.id == product.product.id }
         
         if (existingIndex != -1) {
             if (quantity <= 0) {
@@ -86,8 +146,14 @@ class PosViewModel @Inject constructor(
                 val newQuantity = minOf(quantity, maxStock)
                 currentItems[existingIndex] = currentItems[existingIndex].copy(quantity = newQuantity)
             }
-            _cartItems.value = currentItems
+        } else if (quantity > 0) {
+            val maxStock = product.product.stockQuantity
+            val newQuantity = minOf(quantity, maxStock)
+            if (newQuantity > 0) {
+                currentItems.add(PosCartItem(product, newQuantity))
+            }
         }
+        _cartItems.value = currentItems
     }
 
     fun removeFromCart(productId: Int) {

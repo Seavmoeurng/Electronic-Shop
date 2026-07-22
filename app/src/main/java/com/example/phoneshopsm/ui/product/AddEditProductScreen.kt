@@ -18,10 +18,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.phoneshopsm.util.ImageUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,15 +44,26 @@ fun AddEditProductScreen(
     var costPrice by remember { mutableStateOf("") }
     var sellPrice by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<String?>(null) }
+    
+    var cpu by remember { mutableStateOf("") }
+    var ram by remember { mutableStateOf("") }
+    var gpu by remember { mutableStateOf("") }
+    var battery by remember { mutableStateOf("") }
+    var os by remember { mutableStateOf("") }
+    var screenSize by remember { mutableStateOf("") }
 
     var categoryExpanded by remember { mutableStateOf(false) }
     var brandExpanded by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            imageUri = uri.toString()
+            val internalPath = ImageUtils.saveImageToInternalStorage(context, uri)
+            if (internalPath != null) {
+                imageUri = internalPath
+            }
         }
     }
 
@@ -69,6 +82,12 @@ fun AddEditProductScreen(
             costPrice = p.costPrice.toString()
             sellPrice = p.sellPrice.toString()
             imageUri = p.imageUri
+            cpu = p.cpu ?: ""
+            ram = p.ram ?: ""
+            gpu = p.gpu ?: ""
+            battery = p.battery ?: ""
+            os = p.os ?: ""
+            screenSize = p.screenSize ?: ""
         }
     }
 
@@ -110,16 +129,27 @@ fun AddEditProductScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    if (imageUri != null) {
-                        Text("Image selected: ...${imageUri?.takeLast(10)}")
+                    if (!imageUri.isNullOrBlank()) {
+                        com.example.phoneshopsm.ui.components.ProductImage(
+                            imageUri = imageUri,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(48.dp))
-                            Text("Tap to add product photo")
+                            Text("Tap to pick local photo")
                         }
                     }
                 }
             }
+            
+            OutlinedTextField(
+                value = imageUri ?: "",
+                onValueChange = { imageUri = it.takeIf { it.isNotBlank() } },
+                label = { Text("Or Image URL") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             OutlinedTextField(
                 value = name,
@@ -225,6 +255,53 @@ fun AddEditProductScreen(
                 minLines = 3
             )
 
+            Text("Specifications", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+            
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = cpu,
+                    onValueChange = { cpu = it },
+                    label = { Text("CPU") },
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = ram,
+                    onValueChange = { ram = it },
+                    label = { Text("RAM") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = gpu,
+                    onValueChange = { gpu = it },
+                    label = { Text("GPU") },
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = battery,
+                    onValueChange = { battery = it },
+                    label = { Text("Battery") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = os,
+                    onValueChange = { os = it },
+                    label = { Text("OS") },
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = screenSize,
+                    onValueChange = { screenSize = it },
+                    label = { Text("Screen Size") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
@@ -237,7 +314,13 @@ fun AddEditProductScreen(
                         description = description,
                         costPrice = costPrice.toDoubleOrNull() ?: 0.0,
                         sellPrice = sellPrice.toDoubleOrNull() ?: 0.0,
-                        imageUri = imageUri
+                        imageUri = imageUri,
+                        cpu = cpu,
+                        ram = ram,
+                        gpu = gpu,
+                        battery = battery,
+                        os = os,
+                        screenSize = screenSize
                     )
                     navController.popBackStack()
                 },

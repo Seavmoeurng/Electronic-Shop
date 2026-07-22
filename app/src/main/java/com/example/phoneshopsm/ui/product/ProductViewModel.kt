@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import kotlinx.coroutines.flow.combine
+
 @HiltViewModel
 class ProductViewModel @Inject constructor(
     private val productRepository: ProductRepository,
@@ -25,8 +27,25 @@ class ProductViewModel @Inject constructor(
     private val brandRepository: BrandRepository
 ) : ViewModel() {
 
-    val productsWithDetails: StateFlow<List<ProductWithDetails>> = productRepository.getAllProductsWithDetails()
+    private val _productsWithDetails = productRepository.getAllProductsWithDetails()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedCategoryId = MutableStateFlow<Int?>(null)
+    val selectedCategoryId: StateFlow<Int?> = _selectedCategoryId.asStateFlow()
+
+    val productsWithDetails = combine(_productsWithDetails, _searchQuery, _selectedCategoryId) { products, query, catId ->
+        products.filter {
+            val matchesCategory = if (catId != null) it.product.categoryId == catId else true
+            val matchesSearch = if (query.isNotBlank()) {
+                it.product.name.contains(query, ignoreCase = true) || 
+                it.product.barcode.contains(query, ignoreCase = true)
+            } else true
+            matchesCategory && matchesSearch
+        }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -47,6 +66,14 @@ class ProductViewModel @Inject constructor(
         }
     }
 
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun setCategoryId(categoryId: Int?) {
+        _selectedCategoryId.value = categoryId
+    }
+
     fun saveProduct(
         name: String,
         barcode: String,
@@ -55,7 +82,13 @@ class ProductViewModel @Inject constructor(
         description: String,
         costPrice: Double,
         sellPrice: Double,
-        imageUri: String?
+        imageUri: String?,
+        cpu: String?,
+        ram: String?,
+        gpu: String?,
+        battery: String?,
+        os: String?,
+        screenSize: String?
     ) {
         viewModelScope.launch {
             val current = _selectedProduct.value
@@ -67,7 +100,13 @@ class ProductViewModel @Inject constructor(
                 description = description,
                 costPrice = costPrice,
                 sellPrice = sellPrice,
-                imageUri = imageUri
+                imageUri = imageUri,
+                cpu = cpu,
+                ram = ram,
+                gpu = gpu,
+                battery = battery,
+                os = os,
+                screenSize = screenSize
             ) ?: Product(
                 name = name,
                 barcode = barcode,
@@ -76,7 +115,13 @@ class ProductViewModel @Inject constructor(
                 description = description,
                 costPrice = costPrice,
                 sellPrice = sellPrice,
-                imageUri = imageUri
+                imageUri = imageUri,
+                cpu = cpu,
+                ram = ram,
+                gpu = gpu,
+                battery = battery,
+                os = os,
+                screenSize = screenSize
             )
 
             if (current != null) {

@@ -10,6 +10,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
@@ -20,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.phoneshopsm.data.local.datastore.SessionManager
 import com.example.phoneshopsm.ui.auth.LoginScreen
 import com.example.phoneshopsm.ui.auth.SplashScreen
 import com.example.phoneshopsm.ui.category.CategoryScreen
@@ -39,6 +43,7 @@ import com.example.phoneshopsm.ui.dashboard.DashboardScreen
 import com.example.phoneshopsm.ui.more.MoreScreen
 import com.example.phoneshopsm.ui.pos.PosScreen
 import com.example.phoneshopsm.ui.product.ProductListScreen
+import com.example.phoneshopsm.ui.report.ReportScreen
 import com.example.phoneshopsm.ui.transaction.TransactionListScreen
 
 /**
@@ -46,7 +51,7 @@ import com.example.phoneshopsm.ui.transaction.TransactionListScreen
  * Handles Splash → Login → Main navigation flow.
  */
 @Composable
-fun AppNavGraph() {
+fun AppNavGraph(sessionManager: SessionManager? = null) {
     val navController = rememberNavController()
 
     NavHost(
@@ -72,20 +77,39 @@ fun AppNavGraph() {
         // Login screen
         composable(Screen.Login.route) {
             LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(Screen.Dashboard.route) {
+                onLoginSuccess = { isGuest ->
+                    val destination = if (isGuest) Screen.Pos.route else Screen.Dashboard.route
+                    navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
+                },
+                onNavigateToRegister = {
+                    navController.navigate("register")
+                }
+            )
+        }
+
+        // Register screen
+        composable("register") {
+            com.example.phoneshopsm.ui.auth.RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigate(Screen.Dashboard.route) {
+                        popUpTo("register") { inclusive = true }
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
                 }
             )
         }
 
         // Main app with bottom navigation
-        composable(Screen.Dashboard.route) { MainScaffold(navController, Screen.Dashboard) }
-        composable(Screen.Products.route) { MainScaffold(navController, Screen.Products) }
-        composable(Screen.Pos.route) { MainScaffold(navController, Screen.Pos) }
-        composable(Screen.Transactions.route) { MainScaffold(navController, Screen.Transactions) }
-        composable(Screen.More.route) { MainScaffold(navController, Screen.More) }
+        composable(Screen.Dashboard.route) { MainScaffold(navController, Screen.Dashboard, sessionManager) }
+        composable(Screen.Products.route) { MainScaffold(navController, Screen.Products, sessionManager) }
+        composable(Screen.Pos.route) { MainScaffold(navController, Screen.Pos, sessionManager) }
+        composable(Screen.Transactions.route) { MainScaffold(navController, Screen.Transactions, sessionManager) }
+        composable(Screen.More.route) { MainScaffold(navController, Screen.More, sessionManager) }
 
         // Categories & Brands
         composable(Screen.Categories.route) {
@@ -105,6 +129,14 @@ fun AppNavGraph() {
         ) { backStackEntry ->
             val productId = backStackEntry.arguments?.getInt("productId")
             AddEditProductScreen(navController = navController, productId = productId)
+        }
+        
+        composable(
+            route = "product_detail/{productId}",
+            arguments = listOf(navArgument("productId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val productId = backStackEntry.arguments?.getInt("productId") ?: 0
+            com.example.phoneshopsm.ui.product.ProductDetailScreen(navController = navController, productId = productId)
         }
 
         // Customer management
@@ -182,6 +214,11 @@ fun AppNavGraph() {
             }
         }
 
+        // Reports
+        composable(Screen.Reports.route) {
+            ReportScreen(navController = navController)
+        }
+
         // Settings
         composable(Screen.QrPaymentSettings.route) {
             QrPaymentSettingsScreen(navController = navController)
@@ -201,9 +238,19 @@ fun AppNavGraph() {
 @Composable
 private fun MainScaffold(
     rootNavController: androidx.navigation.NavController,
-    currentScreen: Screen
+    currentScreen: Screen,
+    sessionManager: SessionManager? = null
 ) {
     val bottomNavController = rememberNavController()
+
+    val userRole by sessionManager?.currentUserRoleFlow?.collectAsState(initial = "guest") ?: remember { mutableStateOf("guest") }
+
+    val filteredNavItems = bottomNavItems.filter { item ->
+        when (userRole) {
+            "guest" -> item.screen == Screen.Pos || item.screen == Screen.Products || item.screen == Screen.More
+            else -> true
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -211,7 +258,7 @@ private fun MainScaffold(
                 val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
                 val currentDestination = navBackStackEntry?.destination
 
-                bottomNavItems.forEach { item ->
+                filteredNavItems.forEach { item ->
                     NavigationBarItem(
                         icon = { Icon(item.icon, contentDescription = item.label) },
                         label = { Text(item.label) },
@@ -244,7 +291,7 @@ private fun MainScaffold(
                 ProductListScreen(navController = rootNavController)
             }
             composable(Screen.Pos.route) {
-                PosScreen(navController = rootNavController)
+                PosScreen(navController = rootNavController, sessionManager = sessionManager)
             }
             composable(Screen.Transactions.route) {
                 TransactionListScreen(navController = rootNavController)
@@ -252,6 +299,7 @@ private fun MainScaffold(
             composable(Screen.More.route) {
                 MoreScreen(
                     navController = rootNavController,
+                    sessionManager = sessionManager,
                     onLogout = {
                         rootNavController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }

@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">ហាងលក់ទូរស័ព្ទ និង កុំព្យូទ័រ</string>
+    <string name="dashboard">ផ្ទាំងគ្រប់គ្រង</string>
+    <string name="products">ផលិតផល</string>
+    <string name="sell">លក់</string>
+    <string name="history">ប្រវត្តិ</string>
+    <string name="more">ផ្សេងៗ</string>
+    <string name="total_sales">សរុបការលក់</string>
+    <string name="total_purchases">សរុបការទិញ</string>
+    <string name="total_customers">អតិថិជនសរុប</string>
+    <string name="low_stock">ទំនិញជិតអស់</string>
+    <string name="recent_transactions">ប្រតិបត្តិការថ្មីៗ</string>
+    <string name="save">រក្សាទុក</string>
+    <string name="cancel">បោះបង់</string>
+    <string name="delete">លុប</string>
+    <string name="edit">កែប្រែ</string>
+    <string name="add_product">បន្ថែមផលិតផល</string>
+    <string name="stock">ក្នុងស្តុក</string>
+    <string name="price">តម្លៃ</string>
+</resources>

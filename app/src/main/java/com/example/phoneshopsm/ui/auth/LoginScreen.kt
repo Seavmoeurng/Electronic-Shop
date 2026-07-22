@@ -20,7 +20,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (isGuest: Boolean) -> Unit,
+    onNavigateToRegister: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -133,6 +134,19 @@ fun LoginScreen(
                             text = "Login",
                             style = MaterialTheme.typography.titleMedium
                         )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onNavigateToRegister) {
+                        Text("Register")
+                    }
+                    TextButton(onClick = { viewModel.loginAsGuest(onLoginSuccess) }) {
+                        Text("Continue as Guest")
                     }
                 }
 

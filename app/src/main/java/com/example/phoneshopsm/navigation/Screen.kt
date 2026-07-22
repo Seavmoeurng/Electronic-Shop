@@ -35,8 +35,8 @@ sealed class Screen(val route: String) {
     data object EditProduct : Screen("edit_product/{productId}") {
         fun createRoute(productId: Int) = "edit_product/$productId"
     }
-    data object ProductDetail : Screen("product_detail/{productId}") {
-        fun createRoute(productId: Int) = "product_detail/$productId"
+    data object PosProductDetail : Screen("pos_product_detail/{productId}") {
+        fun createRoute(productId: Int) = "pos_product_detail/$productId"
     }
 
     // Customer

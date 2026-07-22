@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
+import com.example.phoneshopsm.data.local.datastore.SessionManager
+import kotlinx.coroutines.launch
+
 /**
  * More screen — provides access to secondary modules.
  * Navigation to each module will be fully wired in later phases.
@@ -24,15 +27,19 @@ import androidx.navigation.NavController
 fun MoreScreen(
     navController: NavController,
     onLogout: () -> Unit,
+    sessionManager: SessionManager? = null,
     viewModel: MoreViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val themeMode by sessionManager?.themeModeFlow?.collectAsState(initial = "System") ?: remember { mutableStateOf("System") }
+    val scope = rememberCoroutineScope()
 
     val menuItems = listOf(
         MoreMenuItem("Categories", Icons.Filled.Category, "categories"),
         MoreMenuItem("Brands", Icons.Filled.Bookmark, "brands"),
         MoreMenuItem("Customers", Icons.Filled.People, "customers"),
         MoreMenuItem("Suppliers", Icons.Filled.LocalShipping, "suppliers"),
+        MoreMenuItem("Add Product", Icons.Filled.AddBox, com.example.phoneshopsm.navigation.Screen.AddProduct.route),
         MoreMenuItem("Purchases", Icons.Filled.ShoppingBag, "purchases"),
         MoreMenuItem("Reports", Icons.Filled.BarChart, "reports"),
         MoreMenuItem("Backup & Restore", Icons.Filled.Backup, "backup_restore"),
@@ -85,6 +92,47 @@ fun MoreScreen(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline
                         )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                val nextMode = when(themeMode) {
+                                    "Light" -> "Dark"
+                                    "Dark" -> "System"
+                                    else -> "Light"
+                                }
+                                sessionManager?.saveThemeMode(nextMode)
+                            }
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        val icon = when(themeMode) {
+                            "Light" -> Icons.Filled.LightMode
+                            "Dark" -> Icons.Filled.DarkMode
+                            else -> Icons.Filled.SettingsSuggest
+                        }
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Theme: $themeMode",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }

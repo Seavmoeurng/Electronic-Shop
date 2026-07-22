@@ -5,8 +5,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.example.phoneshopsm.data.local.datastore.SessionManager
 
 /**
  * Main application theme.
@@ -17,9 +22,17 @@ import androidx.core.view.WindowCompat
  */
 @Composable
 fun PhoneShopSMTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    sessionManager: SessionManager? = null,
     content: @Composable () -> Unit
 ) {
+    val themeMode by sessionManager?.themeModeFlow?.collectAsState(initial = "System") ?: remember { mutableStateOf("System") }
+    
+    val darkTheme = when (themeMode) {
+        "Light" -> false
+        "Dark" -> true
+        else -> isSystemInDarkTheme()
+    }
+
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     val view = LocalView.current
@@ -32,7 +45,10 @@ fun PhoneShopSMTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        ThemeBackground {
+            content()
+        }
+    }
 }

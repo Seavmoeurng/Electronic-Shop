@@ -27,6 +27,17 @@ class SessionManager @Inject constructor(
         val KEY_USER_ID = intPreferencesKey("user_id")
         val KEY_USERNAME = stringPreferencesKey("username")
         val KEY_USER_ROLE = stringPreferencesKey("user_role")
+        val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+    }
+
+    val themeModeFlow: Flow<String> = dataStore.data.map { preferences ->
+        preferences[KEY_THEME_MODE] ?: "System"
+    }
+
+    suspend fun saveThemeMode(mode: String) {
+        dataStore.edit { preferences ->
+            preferences[KEY_THEME_MODE] = mode
+        }
     }
 
     val isLoggedInFlow: Flow<Boolean> = dataStore.data.map { preferences ->
